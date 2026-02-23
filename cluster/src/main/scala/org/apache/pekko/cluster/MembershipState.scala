@@ -46,7 +46,8 @@ import pekko.cluster.MemberStatus._
     latestGossip: Gossip,
     selfUniqueAddress: UniqueAddress,
     selfDc: DataCenter,
-    crossDcConnections: Int) {
+    crossDcConnections: Int,
+    leaderEligibleRoles: Set[String] = Set.empty) {
 
   import MembershipState._
 
@@ -170,7 +171,8 @@ import pekko.cluster.MemberStatus._
     leader.contains(node)
 
   def leader: Option[UniqueAddress] =
-    leaderOf(members)
+    if (leaderEligibleRoles.isEmpty) leaderOf(members)
+    else leaderOf(members.filter(m => leaderEligibleRoles.exists(m.hasRole)))
 
   def roleLeader(role: String): Option[UniqueAddress] =
     leaderOf(members.filter(_.hasRole(role)))

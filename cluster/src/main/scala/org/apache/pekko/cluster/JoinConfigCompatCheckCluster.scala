@@ -14,6 +14,7 @@
 package org.apache.pekko.cluster
 
 import scala.collection.{ immutable => im }
+import scala.jdk.CollectionConverters._
 
 import org.apache.pekko
 import pekko.annotation.InternalApi
@@ -26,6 +27,7 @@ import com.typesafe.config.Config
 @InternalApi private[pekko] object JoinConfigCompatCheckCluster {
   private val DowningProviderPath = "pekko.cluster.downing-provider-class"
   private val SbrStrategyPath = "pekko.cluster.split-brain-resolver.active-strategy"
+  private val LeaderEligibleRolesPath = "pekko.cluster.leader-eligible-roles"
 }
 
 /**
@@ -35,7 +37,7 @@ import com.typesafe.config.Config
 final class JoinConfigCompatCheckCluster extends JoinConfigCompatChecker {
   import JoinConfigCompatCheckCluster._
 
-  override def requiredKeys: im.Seq[String] = List(DowningProviderPath, SbrStrategyPath)
+  override def requiredKeys: im.Seq[String] = List(DowningProviderPath, SbrStrategyPath, LeaderEligibleRolesPath)
 
   override def check(toCheck: Config, actualConfig: Config): ConfigValidation = {
     val toCheckDowningProvider = toCheck.getString(DowningProviderPath)
@@ -51,6 +53,19 @@ final class JoinConfigCompatCheckCluster extends JoinConfigCompatChecker {
         JoinConfigCompatChecker.checkEquality(List(SbrStrategyPath), toCheck, actualConfig)
       else Valid
 
-    downingProviderResult ++ sbrStrategyResult
+    val leaderEligibleRolesResult = {
+      val toCheckRoles =
+        if (toCheck.hasPath(LeaderEligibleRolesPath))
+          toCheck.getStringList(LeaderEligibleRolesPath).asScala.toSet
+        else Set.empty[String]
+      val actualRoles =
+        if (actualConfig.hasPath(LeaderEligibleRolesPath))
+          actualConfig.getStringList(LeaderEligibleRolesPath).asScala.toSet
+        else Set.empty[String]
+      if (toCheckRoles == actualRoles) Valid
+      else Invalid(im.Seq(s"$LeaderEligibleRolesPath is incompatible"))
+    }
+
+    downingProviderResult ++ sbrStrategyResult ++ leaderEligibleRolesResult
   }
 }

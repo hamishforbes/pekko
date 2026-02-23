@@ -354,7 +354,8 @@ private[cluster] class ClusterCoreDaemon(publisher: ActorRef, joinConfigCompatCh
     Gossip.empty,
     cluster.selfUniqueAddress,
     cluster.settings.SelfDataCenter,
-    cluster.settings.MultiDataCenter.CrossDcConnections)
+    cluster.settings.MultiDataCenter.CrossDcConnections,
+    cluster.settings.LeaderEligibleRoles)
 
   var isCurrentlyLeader = false
 

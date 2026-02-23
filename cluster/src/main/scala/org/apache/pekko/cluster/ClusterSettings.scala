@@ -168,6 +168,12 @@ final class ClusterSettings(val config: Config, val systemName: String) {
     configuredRoles + s"$DcRolePrefix$SelfDataCenter"
   }
 
+  val LeaderEligibleRoles: Set[String] = {
+    cc.getStringList("leader-eligible-roles").asScala.toSet.requiring(
+      _.forall(!_.startsWith(DcRolePrefix)),
+      s"leader-eligible-roles must not start with '$DcRolePrefix' as that is reserved for the cluster self-data-center setting")
+  }
+
   val AppVersion: Version =
     Version(cc.getString("app-version"))
 

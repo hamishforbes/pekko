@@ -62,6 +62,27 @@ class MembershipStateSpec extends AnyWordSpec with Matchers {
       membershipState.gossipTargetsForExitingMembers(Set(a4Exiting)) should ===(Set(a2, a3))
     }
 
+    "elect leader from eligible roles only when leaderEligibleRoles is set" in {
+      // "aaa" sorts lower than "coordinator", so workers win address-based election
+      val worker1 = TestMember(Address("pekko", "sys", "aaa", 7355), Up, Set("worker"), "dc-a")
+      val worker2 = TestMember(Address("pekko", "sys", "bbb", 7355), Up, Set("worker"), "dc-a")
+      val coordinator = TestMember(Address("pekko", "sys", "coordinator", 7355), Up, Set("coordinator"), "dc-a")
+      val gossip = Gossip(SortedSet(coordinator, worker1, worker2))
+      // with the filter, only coordinator is eligible
+      val stateWithFilter = MembershipState(gossip, coordinator.uniqueAddress, "dc-a", 2, Set("coordinator"))
+      stateWithFilter.leader should ===(Some(coordinator.uniqueAddress))
+      // without the filter, the lowest-address node wins
+      val stateWithoutFilter = MembershipState(gossip, coordinator.uniqueAddress, "dc-a", 2)
+      stateWithoutFilter.leader should ===(Some(worker1.uniqueAddress))
+    }
+
+    "return None as leader when no eligible member is reachable" in {
+      val worker = TestMember(Address("pekko", "sys", "w1", 7355), Up, Set("worker"), "dc-a")
+      val gossip = Gossip(SortedSet(worker))
+      val state = MembershipState(gossip, worker.uniqueAddress, "dc-a", 2, Set("coordinator"))
+      state.leader should ===(None)
+    }
+
     "find two oldest per role as targets for Exiting change" in {
       val a5 = TestMember(
         Address("pekko", "sys", "a5", 7355),

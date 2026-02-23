@@ -136,5 +136,30 @@ class JoinConfigCompatCheckClusterSpec extends PekkoSpec {
       checkInitJoin(oldConfig, ConfigUtil.adaptAkkaToPekkoConfig(newConfig)).getClass should ===(classOf[Invalid])
     }
 
+    "be valid when leader-eligible-roles match" in {
+      val oldConfig =
+        ConfigFactory.parseString("""
+        pekko.cluster.leader-eligible-roles = ["coordinator"]
+        """).withFallback(system.settings.config)
+      val newConfig =
+        ConfigFactory.parseString("""
+        pekko.cluster.leader-eligible-roles = ["coordinator"]
+        """).withFallback(system.settings.config)
+      checkInitJoin(oldConfig, newConfig) should ===(Valid)
+    }
+
+    "be invalid when leader-eligible-roles differ" in {
+      val oldConfig =
+        ConfigFactory.parseString("""
+        pekko.cluster.leader-eligible-roles = ["coordinator"]
+        """).withFallback(system.settings.config)
+      val newConfig =
+        ConfigFactory.parseString("""
+        pekko.cluster.leader-eligible-roles = []
+        """).withFallback(system.settings.config)
+      checkInitJoin(oldConfig, newConfig).getClass should ===(classOf[Invalid])
+      checkInitJoinAck(oldConfig, newConfig).getClass should ===(classOf[Invalid])
+    }
+
   }
 }

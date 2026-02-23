@@ -653,7 +653,8 @@ private[cluster] final class ClusterDomainEventPublisher
     Gossip.empty,
     cluster.selfUniqueAddress,
     cluster.settings.SelfDataCenter,
-    cluster.settings.MultiDataCenter.CrossDcConnections)
+    cluster.settings.MultiDataCenter.CrossDcConnections,
+    cluster.settings.LeaderEligibleRoles)
   var membershipState: MembershipState = emptyMembershipState
   def selfDc = cluster.settings.SelfDataCenter
 
